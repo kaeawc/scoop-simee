@@ -6,7 +6,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/kaeawc/simee/releases/download/v0.3.0/simee-v0.3.0-x86_64-pc-windows-msvc.zip",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "hash": "f5e220bd0077bcc7531c18b938814f53eed03e58f94b35fe16b082f15d3349b8",
             "extract_dir": "simee-v0.3.0-x86_64-pc-windows-msvc"
         }
     },
