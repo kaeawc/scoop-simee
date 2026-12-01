@@ -1,0 +1,107 @@
+# Keeps bucket/simee.json on kaeawc/simee's latest release. It polls simee's releases hourly
+# (or runs on demand), and when a newer version has its Windows zip, rewrites the version, URL,
+# extract_dir and hash from the release's .sha256 asset and pushes to main with this repository's
+# own token. The validate job then installs the manifest with Scoop on Windows.
+name: Update simee
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "simee version to pin (default: the latest release)"
+        required: false
+  push:
+    branches: [main]
+    paths: ["bucket/**", ".github/workflows/update-simee.yml"]
+  pull_request:
+    paths: ["bucket/**", ".github/workflows/update-simee.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-simee-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.rewrite.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rewrite the manifest
+        id: rewrite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${WANTED:-}" ]; then tag="v${WANTED#v}"; else
+            tag="$(gh release view --repo kaeawc/simee --json tagName -q .tagName)"
+          fi
+          version="${tag#v}"
+          current_hash="$(python3 -c 'import json;print(json.load(open("bucket/simee.json"))["architecture"]["64bit"]["hash"])')"
+          current="$(python3 -c 'import json;print(json.load(open("bucket/simee.json"))["version"])')"
+          zip="simee-v$version-x86_64-pc-windows-msvc.zip"
+          hash="$(curl -fsSL "https://github.com/kaeawc/simee/releases/download/v$version/$zip.sha256" | awk '{print $1}' || true)"
+          if ! [[ "$hash" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "v$version has no Windows zip yet; nothing to do"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$version" = "$current" ] && [ "$hash" = "$current_hash" ]; then
+            echo "Manifest already at $version"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - "$version" "$hash" <<'EOF'
+          import json, sys
+          version, digest = sys.argv[1:]
+          path = "bucket/simee.json"
+          m = json.load(open(path))
+          base = f"simee-v{version}-x86_64-pc-windows-msvc"
+          m["version"] = version
+          a = m["architecture"]["64bit"]
+          a["url"] = f"https://github.com/kaeawc/simee/releases/download/v{version}/{base}.zip"
+          a["hash"] = digest
+          a["extract_dir"] = base
+          open(path, "w").write(json.dumps(m, indent=4) + "\n")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "simee $version"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  # Installs the manifest with Scoop and runs simee, on every change and after each update.
+  validate:
+    needs: [update]
+    if: always() && (needs.update.result == 'skipped' || needs.update.outputs.changed == 'true')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+
+      - name: Skip a placeholder manifest
+        id: real
+        shell: pwsh
+        run: |
+          $m = Get-Content bucket/simee.json | ConvertFrom-Json
+          $real = $m.architecture.'64bit'.hash -ne ('0' * 64)
+          "real=$($real.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Install with Scoop
+        if: steps.real.outputs.real == 'true'
+        shell: pwsh
+        run: |
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install.ps1
+          ./install.ps1 -RunAsAdmin
+          $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
+          scoop install ./bucket/simee.json
+          simee --version
