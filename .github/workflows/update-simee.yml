@@ -103,5 +103,7 @@ jobs:
           Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install.ps1
           ./install.ps1 -RunAsAdmin
           $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
-          scoop install ./bucket/simee.json
+          # An absolute path: Scoop reads ./bucket/simee.json as a bucket/app name.
+          scoop install (Join-Path $PWD 'bucket\simee.json')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           simee --version
