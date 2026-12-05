@@ -1,13 +1,13 @@
 {
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Android emulators (and, on macOS, iOS simulators) from one CLI, API and MCP server. Android devices only on Windows.",
     "homepage": "https://github.com/kaeawc/simee",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/kaeawc/simee/releases/download/v0.3.0/simee-v0.3.0-x86_64-pc-windows-msvc.zip",
-            "hash": "f5e220bd0077bcc7531c18b938814f53eed03e58f94b35fe16b082f15d3349b8",
-            "extract_dir": "simee-v0.3.0-x86_64-pc-windows-msvc"
+            "url": "https://github.com/kaeawc/simee/releases/download/v0.4.0/simee-v0.4.0-x86_64-pc-windows-msvc.zip",
+            "hash": "38f7828ad7c6682bd7fb7968f9c306160eda1703a6aab70781e9f052fdfdbd18",
+            "extract_dir": "simee-v0.4.0-x86_64-pc-windows-msvc"
         }
     },
     "bin": [
