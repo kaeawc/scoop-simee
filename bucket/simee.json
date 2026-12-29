@@ -1,13 +1,13 @@
 {
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "Android emulators (and, on macOS, iOS simulators) from one CLI, API and MCP server. Android devices only on Windows.",
     "homepage": "https://github.com/auto-mobile-oss/simee",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/auto-mobile-oss/simee/releases/download/v0.6.0/simee-v0.6.0-x86_64-pc-windows-msvc.zip",
-            "hash": "f367389e62c242354f724df2db98e40ef804d80191957c589147ca6385850583",
-            "extract_dir": "simee-v0.6.0-x86_64-pc-windows-msvc"
+            "url": "https://github.com/auto-mobile-oss/simee/releases/download/v0.7.0/simee-v0.7.0-x86_64-pc-windows-msvc.zip",
+            "hash": "e98932410f8870e0ce3eb66e022597ee707896d126d073ee574551e73453939b",
+            "extract_dir": "simee-v0.7.0-x86_64-pc-windows-msvc"
         }
     },
     "bin": [
